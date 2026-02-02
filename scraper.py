@@ -174,107 +174,25 @@ class Scraper:
         return lazy_org_urls
 
     def scrape_orgs(self, org_urls):
+        """Extract organization names and URLs from the collected links."""
         for url in org_urls:
-            self.logger.info(f"Scraping organization: {url}")
+            self.logger.info(f"Processing organization: {url}")
             try:
-                self.driver.get(url)
-                project_title = ""
-                description = ""
-                ideas_list = ""
-                technologies = ""
-                topics = ""
-                main_description = ""
-                contributor_guidance = ""
-
-                # Wait for page load
-                WebDriverWait(self.driver, 10).until(
-                    EC.presence_of_element_located((By.CSS_SELECTOR, "span.title"))
-                )
-
-                # Project title
-                try:
-                    title_element = self.driver.find_element(
-                        By.CSS_SELECTOR, "span.title"
-                    )
-                    project_title = title_element.text.strip()
-                except Exception as e:
-                    self.logger.warning(f"Project title not found on {url}: {e}")
-
-                # Description
-                try:
-                    desc_element = self.driver.find_element(
-                        By.CSS_SELECTOR,
-                        "p[_ngcontent-serverapp-c2231669147]:not([class])",
-                    )
-                    description = desc_element.text.strip()
-                except Exception as e:
-                    self.logger.warning(f"Description not found on {url}: {e}")
-
-                # Ideas list
-                try:
-                    ideas_elements = self.driver.find_elements(
-                        By.CSS_SELECTOR,
-                        "a.mdc-button.mdc-button--unelevated.mat-mdc-unelevated-button.mat-primary.mat-mdc-button-base",
-                    )
-                    ideas_list = [
-                        elem.get_attribute("href")
-                        for elem in ideas_elements
-                        if elem.get_attribute("href")
-                    ]
-                    ideas_list = ", ".join(ideas_list)
-                except Exception as e:
-                    self.logger.warning(f"Ideas list not found on {url}: {e}")
-
-                # Contributor Guidance link
-                try:
-                    guidance_section = self.driver.find_element(
-                        By.XPATH,
-                        "//div[contains(@class, 'title') and contains(text(), 'Contributor Guidance')]"
-                        "/following-sibling::div[contains(@class, 'link-wrapper')]//a",
-                    )
-                    contributor_guidance = guidance_section.get_attribute("href")
-                except Exception as e:
-                    self.logger.warning(f"Contributor Guidance not found on {url}: {e}")
-
-                # Technologies
-                try:
-                    tech_element = self.driver.find_element(
-                        By.CSS_SELECTOR, ".tech__content"
-                    )
-                    technologies = tech_element.text.strip()
-                except Exception as e:
-                    self.logger.warning(f"Technologies not found on {url}: {e}")
-
-                # Topics
-                try:
-                    topics_element = self.driver.find_element(
-                        By.CSS_SELECTOR, ".topics__content"
-                    )
-                    topics = topics_element.text.strip()
-                except Exception as e:
-                    self.logger.warning(f"Topics not found on {url}: {e}")
-
-                # Main description
-                try:
-                    main_desc_element = self.driver.find_element(By.CSS_SELECTOR, ".bd")
-                    main_description = main_desc_element.text.strip()
-                except Exception as e:
-                    self.logger.warning(f"Main description not found on {url}: {e}")
+                # Extract organization name from URL
+                # URL format: https://summerofcode.withgoogle.com/programs/2026/organizations/org-name
+                org_name = url.rstrip('/').split('/')[-1]
+                # Convert URL slug to readable name (replace hyphens with spaces and title case)
+                org_name_readable = org_name.replace('-', ' ').title()
 
                 self.data_list.append(
                     {
-                        "project title": project_title,
-                        "tagline": description,
-                        "description": main_description,
-                        "ideas": ideas_list,
-                        "technologies": technologies,
-                        "topics": topics,
-                        "contributor_guidance": contributor_guidance,
+                        "organization_name": org_name_readable,
+                        "organization_slug": org_name,
                         "url": url,
                     }
                 )
             except Exception as e:
-                self.logger.error(f"Failed to load organization page {url}: {e}")
+                self.logger.error(f"Failed to process organization URL {url}: {e}")
 
     def save_data_to_csv(self):
         try:
